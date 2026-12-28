@@ -207,6 +207,8 @@ function App() {
       : 'unsupported'
   );
   const [notifPromptDismissed, setNotifPromptDismissed] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [isClearingChat, setIsClearingChat] = useState(false);
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -417,7 +419,11 @@ function App() {
     }
     fetchCurrentUser()
       .then((res) => setUser(res.user))
-      .catch(() => setStoredToken(null))
+      .catch((err: Error & { status?: number }) => {
+        if (err?.status === 401) {
+          setStoredToken(null);
+        }
+      })
       .finally(() => setAuthChecked(true));
   }, []);
 
@@ -1060,19 +1066,24 @@ function App() {
     }
   };
 
-  const handleClearChat = async () => {
+  const handleClearChat = () => {
     if (activeId === null) return;
-    const confirmed = window.confirm(
-      'Clear chat messages? Auto-generated Timeline, Job Order, Cutting & PO details will stay.'
-    );
-    if (!confirmed) return;
+    setShowClearConfirm(true);
+  };
 
+  const confirmClearChat = async () => {
+    if (activeId === null || isClearingChat) return;
+    setIsClearingChat(true);
     try {
       const res = await clearChatMessages(activeId);
       setMessages(res.messages);
       setError(null);
+      setShowClearConfirm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to clear chat');
+      setShowClearConfirm(false);
+    } finally {
+      setIsClearingChat(false);
     }
   };
 
@@ -2027,6 +2038,53 @@ function App() {
                 >
                   Cancel
                 </button>
+              </div>
+            </div>
+          )}
+
+          {showClearConfirm && (
+            <div
+              className="confirm-modal-overlay"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="clear-chat-title"
+              onClick={() => !isClearingChat && setShowClearConfirm(false)}
+            >
+              <div className="confirm-modal-card" onClick={(e) => e.stopPropagation()}>
+                <div className="confirm-modal-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                  </svg>
+                </div>
+                <h3 id="clear-chat-title" className="confirm-modal-title">
+                  Clear Chat Messages?
+                </h3>
+                <p className="confirm-modal-desc">
+                  Personal messages in this chat will be cleared from your view. Auto-generated
+                  Timeline, Job Order, Cutting &amp; PO updates will stay intact.
+                </p>
+                <div className="confirm-modal-actions">
+                  <button
+                    type="button"
+                    className="confirm-modal-btn cancel"
+                    disabled={isClearingChat}
+                    onClick={() => setShowClearConfirm(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="confirm-modal-btn danger"
+                    disabled={isClearingChat}
+                    onClick={() => void confirmClearChat()}
+                  >
+                    {isClearingChat ? 'Clearing...' : 'Clear Chat'}
+                  </button>
+                </div>
               </div>
             </div>
           )}

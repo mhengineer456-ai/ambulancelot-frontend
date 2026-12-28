@@ -197,11 +197,12 @@ export interface TimelineGroup {
 }
 
 export function getStoredToken(): string | null {
-  return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
 }
 
 export function setStoredToken(token: string | null): void {
   if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
     sessionStorage.setItem(TOKEN_KEY, token);
   } else {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -225,7 +226,11 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.message || `Request failed (${response.status})`);
+    const err = new Error(errorBody.message || `Request failed (${response.status})`) as Error & {
+      status?: number;
+    };
+    err.status = response.status;
+    throw err;
   }
 
   return response.json() as Promise<T>;

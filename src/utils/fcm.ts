@@ -4,12 +4,16 @@ import { registerUserDevice } from '../api/client';
 
 let fcmRegisteredForUserId: number | null = null;
 
+function stripProtoAndSlash(val: string): string {
+  return val.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+}
+
 function getFirebaseConfig() {
   return {
     apiKey: String(import.meta.env.VITE_FIREBASE_API_KEY || '').trim(),
-    authDomain: String(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '').trim(),
+    authDomain: stripProtoAndSlash(String(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '')),
     projectId: String(import.meta.env.VITE_FIREBASE_PROJECT_ID || '').trim(),
-    storageBucket: String(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '').trim(),
+    storageBucket: stripProtoAndSlash(String(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '')),
     messagingSenderId: String(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '').trim(),
     appId: String(import.meta.env.VITE_FIREBASE_APP_ID || '').trim(),
     vapidKey: String(import.meta.env.VITE_FIREBASE_VAPID_KEY || '').trim(),
@@ -71,7 +75,8 @@ export async function initWebFcmAndRegister(
     });
 
     return true;
-  } catch {
+  } catch (err) {
+    console.warn('Web FCM init/register failed:', err);
     return false;
   }
 }
