@@ -6,6 +6,7 @@ interface MessageListProps {
   seenBy?: SeenByUser[];
   typingUsers?: string[];
   isSending: boolean;
+  isLoading?: boolean;
   isGroupChat?: boolean;
   currentUserId?: number;
   searchQuery?: string;
@@ -355,6 +356,7 @@ interface PurchaseOrderPayload {
     name: string;
     qty: string | number;
     unit: string;
+    photoUrl?: string;
   }>;
 }
 
@@ -415,7 +417,13 @@ function parseScannerSummary(note?: string): {
   return { summary, qtyText, extraNotes };
 }
 
-function PurchaseOrderTableView({ text }: { text: string }) {
+function PurchaseOrderTableView({
+  text,
+  onPhotoClick,
+}: {
+  text: string;
+  onPhotoClick?: (url: string) => void;
+}) {
   const match = text.match(/\[PURCHASE_ORDER:(\{[\s\S]*\})\]/);
   if (!match) {
     return <div>{renderFormattedText(text)}</div>;
@@ -489,7 +497,24 @@ function PurchaseOrderTableView({ text }: { text: string }) {
             <tbody>
               {data.items.map((it, idx) => (
                 <tr key={idx}>
-                  <td style={{ fontWeight: 600 }}>{it.name}</td>
+                  <td style={{ fontWeight: 600 }}>
+                    <div className="po-item-cell">
+                      {it.photoUrl && (
+                        <button
+                          type="button"
+                          className="po-item-thumb-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onPhotoClick?.(it.photoUrl!);
+                          }}
+                          title="Tap to view order image"
+                        >
+                          <img src={it.photoUrl} alt={it.name || 'PO Item'} className="po-item-thumb" />
+                        </button>
+                      )}
+                      <span>{it.name}</span>
+                    </div>
+                  </td>
                   <td>{it.department || '-'}</td>
                   <td className="cm-num" style={{ fontWeight: 700, color: '#1e3a8a' }}>
                     {it.qty} {it.unit}
@@ -1376,6 +1401,7 @@ export function MessageList({
   seenBy = [],
   typingUsers = [],
   isSending,
+  isLoading = false,
   isGroupChat = false,
   currentUserId,
   searchQuery = '',
@@ -1423,7 +1449,15 @@ export function MessageList({
       onScroll={handleScroll}
     >
 
-      {messages.length === 0 && !isSending ? (
+      {isLoading && messages.length === 0 ? (
+        <div className="messages-loading-state" role="status" aria-live="polite">
+          <span className="chat-spinner lg" />
+          <span className="messages-loading-text">Loading chat messages...</span>
+          <div className="msg-skeleton-bubble left" />
+          <div className="msg-skeleton-bubble right" />
+          <div className="msg-skeleton-bubble left short" />
+        </div>
+      ) : messages.length === 0 && !isSending ? (
         <div className="glass-card" style={{ margin: 'auto', maxWidth: 340, textAlign: 'center' }}>
           <h2 style={{ fontSize: '1.15rem', marginBottom: '0.35rem' }}>Ambulance Lot</h2>
           <p style={{ fontSize: '0.9rem', color: '#64748b', marginBottom: '0.9rem' }}>
@@ -1722,7 +1756,7 @@ export function MessageList({
                 ) : isRgpInfo ? (
                   <RgpInfoView text={msg.content} />
                 ) : isPurchaseOrder ? (
-                  <PurchaseOrderTableView text={msg.content} />
+                  <PurchaseOrderTableView text={msg.content} onPhotoClick={onPhotoClick} />
                 ) : isCuttingMatrix ? (
                   <CuttingMatrixTableView text={msg.content} />
                 ) : isTimeline ? (

@@ -74,7 +74,11 @@ export function playGroupNotificationSound(): void {
       osc.stop(now + note.start + note.duration + 0.02);
     }
 
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    if (
+      typeof navigator !== 'undefined' &&
+      'vibrate' in navigator &&
+      (!('userActivation' in navigator) || navigator.userActivation?.hasBeenActive)
+    ) {
       navigator.vibrate([120, 60, 120]);
     }
   } catch {

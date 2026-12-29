@@ -185,6 +185,8 @@ function App() {
   } | null>(null);
   const [stageUpdating, setStageUpdating] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isLoadingGroups, setIsLoadingGroups] = useState(true);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newGroupToast, setNewGroupToast] = useState<TimelineGroup | null>(null);
@@ -233,6 +235,9 @@ function App() {
   const knownLotsRef = useRef<Set<string>>(new Set());
   const initialSyncDoneRef = useRef(false);
   const activeIdRef = useRef<number | null>(null);
+  const messagesCacheRef = useRef<Map<number, { messages: ChatMessage[]; seenBy: SeenByUser[] }>>(
+    new Map()
+  );
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -369,6 +374,7 @@ function App() {
   }, [notifyLotChange]);
 
   const loadData = useCallback(async () => {
+    setIsLoadingGroups(true);
     try {
       const [convRes] = await Promise.all([
         fetchConversations(),
@@ -381,6 +387,8 @@ function App() {
     } catch (err) {
       setBackendOnline(false);
       setError(err instanceof Error ? err.message : 'Failed to load data');
+    } finally {
+      setIsLoadingGroups(false);
     }
   }, [syncGroupsAndNotify]);
 
@@ -912,7 +920,16 @@ function App() {
   useEffect(() => {
     if (!user) return;
     if (notifStatus === 'granted') {
-      void initWebFcmAndRegister(user.id).then((res) => {
+      void initWebFcmAndRegister(user.id, ({ title, body, conversationId }) => {
+        pushLiveNotification({
+          id: `fcm-${conversationId || 0}-${Date.now()}`,
+          title,
+          body,
+          conversationId: conversationId || 0,
+          lotNumber: '',
+          category: 'message',
+        });
+      }).then((res) => {
         setFcmStatusText(res.ok ? 'Device Registered' : res.reason || 'Registration failed');
       });
       return;
@@ -998,15 +1015,30 @@ function App() {
   useEffect(() => {
     if (activeId === null) {
       setMessages([]);
+      setIsLoadingMessages(false);
       return;
     }
 
     let cancelled = false;
+    const cached = messagesCacheRef.current.get(activeId);
+    if (cached) {
+      setMessages(cached.messages);
+      setSeenBy(cached.seenBy);
+      setIsLoadingMessages(false);
+    } else {
+      setMessages([]);
+      setIsLoadingMessages(true);
+    }
     fetchConversationMessages(activeId)
       .then((data) => {
         if (!cancelled) {
+          const nextSeenBy = data.seenBy || [];
+          messagesCacheRef.current.set(activeId, {
+            messages: data.messages,
+            seenBy: nextSeenBy,
+          });
           setMessages(data.messages);
-          setSeenBy(data.seenBy || []);
+          setSeenBy(nextSeenBy);
           setError(null);
           setUnreadByConvId((prev) => ({ ...prev, [activeId]: 0 }));
           setLotGroups((prev) =>
@@ -1017,6 +1049,11 @@ function App() {
       .catch((err) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Failed to load messages');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingMessages(false);
         }
       });
 
@@ -1949,6 +1986,7 @@ function App() {
             seenBy={seenBy}
             typingUsers={activeId ? typingByConvId[activeId] || [] : []}
             isSending={isSending}
+            isLoading={isLoadingMessages}
             isGroupChat={isWhatsAppGroup}
             currentUserId={user.id}
             searchQuery={chatSearchQuery}
@@ -2191,25 +2229,39 @@ function App() {
           </div>
         </header>
 
-        {notifStatus === 'default' && !notifPromptDismissed && (
+        {notifStatus !== 'granted' && !notifPromptDismissed && (
           <div className="notif-prompt-banner" role="region" aria-label="Enable notifications">
             <div className="notif-prompt-icon">
               <IconBell size={15} />
             </div>
             <div className="notif-prompt-copy">
-              <div className="notif-prompt-title">Enable Notifications</div>
-              <div className="notif-prompt-sub">Get real-time lot, PO &amp; call alerts</div>
+              <div className="notif-prompt-title">
+                {notifStatus === 'denied'
+                  ? 'Notifications Blocked'
+                  : notifStatus === 'unsupported'
+                    ? 'Install App for Alerts'
+                    : 'Enable Notifications'}
+              </div>
+              <div className="notif-prompt-sub">
+                {notifStatus === 'denied'
+                  ? 'Allow Notifications in browser/app Site Settings, then reload'
+                  : notifStatus === 'unsupported'
+                    ? 'On iPhone: Share -> Add to Home Screen'
+                    : 'Get real-time lot, PO & call alerts'}
+              </div>
             </div>
             <div className="notif-prompt-actions">
-              <button
-                type="button"
-                className="notif-prompt-enable-btn"
-                onClick={() => {
-                  void requestNotificationPermission().then((perm) => setNotifStatus(perm));
-                }}
-              >
-                Enable
-              </button>
+              {notifStatus === 'default' && (
+                <button
+                  type="button"
+                  className="notif-prompt-enable-btn"
+                  onClick={() => {
+                    void requestNotificationPermission().then((perm) => setNotifStatus(perm));
+                  }}
+                >
+                  Enable
+                </button>
+              )}
               <button
                 type="button"
                 className="notif-prompt-later-btn"
@@ -2286,7 +2338,17 @@ function App() {
                 />
               </div>
               <div className="chat-list" style={{ gap: '0.5rem' }}>
-                {lotGroups.length === 0 ? (
+                {lotGroups.length === 0 && isLoadingGroups ? (
+                  <div className="chats-loading-box" role="status" aria-live="polite">
+                    <div className="chats-loading-header">
+                      <span className="chat-spinner" />
+                      <span>Loading lot chats...</span>
+                    </div>
+                    <div className="chat-skeleton-card" />
+                    <div className="chat-skeleton-card" />
+                    <div className="chat-skeleton-card" />
+                  </div>
+                ) : lotGroups.length === 0 ? (
                   <p style={{ fontSize: '0.84rem', color: '#64748b', padding: '0.35rem 0' }}>
                     No timeline tasks allotted to {user.fullName} right now.
                   </p>

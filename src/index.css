@@ -3256,6 +3256,128 @@ body,
   color: #ffffff;
 }
 
+@keyframes chatSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes chatShimmer {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+
+.chat-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.2px solid rgba(37, 99, 235, 0.22);
+  border-top-color: #2563eb;
+  animation: chatSpin 0.75s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.chat-spinner.lg {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
+}
+
+.chats-loading-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.chats-loading-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+  padding: 0.15rem 0.1rem;
+}
+
+.chat-skeleton-card {
+  height: 64px;
+  border-radius: 12px;
+  background: #e2e8f0;
+  animation: chatShimmer 1.3s ease-in-out infinite;
+}
+
+.messages-loading-state {
+  margin: auto;
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1rem;
+}
+
+.messages-loading-text {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 0.35rem;
+}
+
+.msg-skeleton-bubble {
+  height: 38px;
+  width: 74%;
+  border-radius: 12px;
+  background: #e2e8f0;
+  animation: chatShimmer 1.3s ease-in-out infinite;
+}
+
+.msg-skeleton-bubble.left {
+  align-self: flex-start;
+}
+
+.msg-skeleton-bubble.right {
+  align-self: flex-end;
+  background: #dbeafe;
+}
+
+.msg-skeleton-bubble.short {
+  width: 52%;
+}
+
+.po-item-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.po-item-thumb-btn {
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: inline-flex;
+}
+
+.po-item-thumb {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  display: block;
+}
+
 .auto-seen-pill {
   display: inline-flex;
   align-items: center;
