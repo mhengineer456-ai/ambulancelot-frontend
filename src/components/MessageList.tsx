@@ -509,7 +509,7 @@ function PurchaseOrderTableView({
                           }}
                           title="Tap to view order image"
                         >
-                          <img src={it.photoUrl} alt={it.name || 'PO Item'} className="po-item-thumb" />
+                          <img src={it.photoUrl} alt={it.name || 'PO Item'} className="po-item-thumb" referrerPolicy="no-referrer" />
                         </button>
                       )}
                       <span>{it.name}</span>
@@ -1010,7 +1010,7 @@ function JobOrderTableView({
           onClick={() => onPhotoClick?.(photoUrl)}
           aria-label="Open Job Order Photo"
         >
-          <img src={photoUrl} alt="Job Order" className="chat-photo-img" loading="lazy" />
+          <img src={photoUrl} alt="Job Order" className="chat-photo-img" loading="lazy" referrerPolicy="no-referrer" />
         </button>
       )}
 
@@ -1284,7 +1284,7 @@ function renderFormattedText(text: string) {
           rel="noopener noreferrer"
           className="chat-photo-link"
         >
-          <img src={imgUrl} alt="Job Order" className="chat-photo-img" loading="lazy" />
+          <img src={imgUrl} alt="Job Order" className="chat-photo-img" loading="lazy" referrerPolicy="no-referrer" />
         </a>
       );
     }

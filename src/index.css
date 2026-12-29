@@ -1784,11 +1784,25 @@ body,
   -webkit-overflow-scrolling: touch;
 }
 
+.cm-table {
+  table-layout: auto;
+  width: 100%;
+}
+
 .cm-table th,
 .cm-table td {
-  padding: 0.3rem 0.4rem;
+  width: auto;
+  padding: 0.32rem 0.42rem;
   font-size: 0.7rem;
   white-space: nowrap;
+}
+
+.cm-table th:first-child,
+.cm-table td:first-child {
+  white-space: normal;
+  word-break: break-word;
+  min-width: 112px;
+  max-width: 165px;
 }
 
 .cm-num {

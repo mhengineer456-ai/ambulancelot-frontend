@@ -1447,6 +1447,7 @@ function App() {
                       src={activeLotGroup.imageUrl}
                       alt={activeLotGroup.groupTitle}
                       className="header-lot-img"
+                      referrerPolicy="no-referrer"
                     />
                   ) : isWhatsAppGroup ? (
                     <IconAlert size={19} />
@@ -1643,6 +1644,7 @@ function App() {
                   src={activeLotGroup.imageUrl}
                   alt={activeLotGroup.groupTitle}
                   className="pinned-lot-thumb"
+                  referrerPolicy="no-referrer"
                 />
               </button>
               <div className="pinned-lot-info">
@@ -1703,6 +1705,7 @@ function App() {
                         alt={activeLotGroup.groupTitle}
                         className="chat-photo-img"
                         style={{ maxHeight: 180 }}
+                        referrerPolicy="no-referrer"
                       />
                     </button>
                   )}
@@ -2147,7 +2150,7 @@ function App() {
                 >
                   ✕
                 </button>
-                <img src={previewPhotoUrl} alt="Lot Preview" className="photo-modal-img" />
+                <img src={previewPhotoUrl} alt="Lot Preview" className="photo-modal-img" referrerPolicy="no-referrer" />
               </div>
             </div>
           )}
@@ -2421,6 +2424,7 @@ function App() {
                               src={group.imageUrl}
                               alt={group.groupTitle}
                               className="lot-badge-img"
+                              referrerPolicy="no-referrer"
                             />
                           ) : (
                             <IconAlert size={19} />
