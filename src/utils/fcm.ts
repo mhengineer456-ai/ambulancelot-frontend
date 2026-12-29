@@ -27,16 +27,27 @@ export function isWebFcmConfigured(): boolean {
 
 export async function initWebFcmAndRegister(
   userId: number,
-  onForegroundMessage?: (payload: { title: string; body: string; conversationId?: number }) => void
-): Promise<boolean> {
+  onForegroundMessage?: (payload: { title: string; body: string; conversationId?: number }) => void,
+  forceRetry = false
+): Promise<{ ok: boolean; reason?: string }> {
   try {
-    if (!isWebFcmConfigured()) return false;
-    if (typeof window === 'undefined' || !('Notification' in window)) return false;
-    if (Notification.permission !== 'granted') return false;
-    if (fcmRegisteredForUserId === userId) return true;
+    if (!isWebFcmConfigured()) {
+      return { ok: false, reason: 'Firebase env vars missing (check VITE_FIREBASE_*)' };
+    }
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      return { ok: false, reason: 'Notifications unsupported in this browser' };
+    }
+    if (Notification.permission !== 'granted') {
+      return { ok: false, reason: `Permission is ${Notification.permission}` };
+    }
+    if (!forceRetry && fcmRegisteredForUserId === userId) {
+      return { ok: true };
+    }
 
     const supported = await isSupported().catch(() => false);
-    if (!supported || !('serviceWorker' in navigator)) return false;
+    if (!supported || !('serviceWorker' in navigator)) {
+      return { ok: false, reason: 'FCM / ServiceWorker not supported here' };
+    }
 
     const cfg = getFirebaseConfig();
     const app = getApps().length
@@ -57,7 +68,9 @@ export async function initWebFcmAndRegister(
       serviceWorkerRegistration: swReg,
     });
 
-    if (!token) return false;
+    if (!token) {
+      return { ok: false, reason: 'Firebase getToken() returned empty token' };
+    }
 
     await registerUserDevice({
       platform: 'web',
@@ -74,9 +87,10 @@ export async function initWebFcmAndRegister(
       onForegroundMessage?.({ title, body, conversationId: convId });
     });
 
-    return true;
+    return { ok: true };
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err || 'Unknown FCM error');
     console.warn('Web FCM init/register failed:', err);
-    return false;
+    return { ok: false, reason: msg };
   }
 }

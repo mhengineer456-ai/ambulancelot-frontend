@@ -209,6 +209,7 @@ function App() {
   const [notifPromptDismissed, setNotifPromptDismissed] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isClearingChat, setIsClearingChat] = useState(false);
+  const [fcmStatusText, setFcmStatusText] = useState<string>('');
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -911,7 +912,9 @@ function App() {
   useEffect(() => {
     if (!user) return;
     if (notifStatus === 'granted') {
-      void initWebFcmAndRegister(user.id);
+      void initWebFcmAndRegister(user.id).then((res) => {
+        setFcmStatusText(res.ok ? 'Device Registered' : res.reason || 'Registration failed');
+      });
       return;
     }
     const isStandalone =
@@ -2874,11 +2877,19 @@ function App() {
               className="test-sound-btn"
               style={{ marginTop: '0.5rem' }}
               onClick={() => {
-                void requestNotificationPermission().then((perm) => setNotifStatus(perm));
+                void requestNotificationPermission().then(async (perm) => {
+                  setNotifStatus(perm);
+                  if (perm === 'granted' && user) {
+                    const res = await initWebFcmAndRegister(user.id, undefined, true);
+                    setFcmStatusText(
+                      res.ok ? 'Device Registered' : res.reason || 'Registration failed'
+                    );
+                  }
+                });
               }}
             >
               {notifStatus === 'granted'
-                ? 'Push Notifications Enabled'
+                ? `Push Notifications: ${fcmStatusText || 'Checking...'}`
                 : notifStatus === 'unsupported'
                   ? 'Push Notifications Unsupported'
                   : 'Enable Real-Time Push Notifications'}
@@ -2902,7 +2913,7 @@ function App() {
         >
           <div>
             <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>
-              New Group Created: {newGroupToast.groupTitle}
+              {newGroupToast.groupTitle}
             </div>
             <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>
               Tap to view Timeline &amp; Job Order
