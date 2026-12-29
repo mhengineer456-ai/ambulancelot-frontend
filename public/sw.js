@@ -25,6 +25,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
+      icon: '/icon-192.png',
+      badge: '/badge-96.png',
       tag: convId ? `conv-${convId}` : data.callId ? `call-${data.callId}` : undefined,
       vibrate: [140, 70, 140],
       data: { conversationId: convId, callId: data.callId },

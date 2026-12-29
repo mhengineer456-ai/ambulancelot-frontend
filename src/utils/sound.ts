@@ -115,12 +115,15 @@ export function showBrowserNotification(
           if (reg && 'showNotification' in reg) {
             return reg.showNotification(title, {
               body,
+              icon: '/icon-192.png',
+              badge: '/badge-96.png',
               tag: options?.tag,
               data: { conversationId: options?.conversationId },
             });
           }
           const notif = new Notification(title, {
             body,
+            icon: '/icon-192.png',
             tag: options?.tag,
           });
           notif.onclick = () => {
@@ -140,6 +143,7 @@ export function showBrowserNotification(
 
     const notif = new Notification(title, {
       body,
+      icon: '/icon-192.png',
       tag: options?.tag,
     });
     notif.onclick = () => {
