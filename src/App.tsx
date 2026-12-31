@@ -1355,6 +1355,16 @@ function App() {
     addMember(activeLotGroup.supportFollowUp, 'Support Follow-up');
     addMember(activeLotGroup.approvalBy, 'Approval');
 
+    // Default group members added to every lot group
+    addMember('Mohit Goyal', 'Admin');
+    addMember('Pintu', 'Manager');
+    addMember('Deepak', 'Manager');
+    addMember('Sahil', 'Manager');
+    addMember('Ea', 'EA');
+    addMember('Vikas', 'Fabric');
+    addMember('Rashmi', 'Accessory');
+    addMember('Pooja', 'Accessory');
+
     for (const entry of memberMap.values()) {
       groupMembers.push({
         name: entry.name,
