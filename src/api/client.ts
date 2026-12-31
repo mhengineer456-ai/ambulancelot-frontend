@@ -171,6 +171,7 @@ export interface TimelineGroup {
   imageUrl?: string;
   approvalBy?: string;
   approvalStatus: string;
+  groupApprovalStatus?: 'pending_approval' | 'approved';
   primaryFollowUp: string;
   supportFollowUp: string;
   totalPlannedDays?: string;
@@ -494,6 +495,15 @@ export function rejectDirectCall(callId: string): Promise<{ ok: boolean; status:
 
 export function endDirectCall(callId: string): Promise<{ ok: boolean; status: string; duration?: number }> {
   return apiRequest(`/calls/${encodeURIComponent(callId)}/end`, { method: 'POST' });
+}
+
+export function approveLotGroup(
+  lotNumber: string
+): Promise<{ approved: boolean; conversationId: number }> {
+  return apiRequest<{ approved: boolean; conversationId: number }>(
+    `/timeline/lot/${encodeURIComponent(lotNumber)}/approve-group`,
+    { method: 'POST' }
+  );
 }
 
 export function registerUserDevice(payload: {

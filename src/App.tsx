@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
+  approveLotGroup,
   clearChatMessages,
   createConversation,
   deleteConversation,
@@ -187,6 +188,7 @@ function App() {
   const [isSending, setIsSending] = useState(false);
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [approvingLotNo, setApprovingLotNo] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newGroupToast, setNewGroupToast] = useState<TimelineGroup | null>(null);
@@ -1632,6 +1634,52 @@ function App() {
             </div>
           )}
 
+          {isWhatsAppGroup && activeLotGroup?.groupApprovalStatus === 'pending_approval' && (
+            <div className="group-approval-banner">
+              <div className="group-approval-copy">
+                <div className="group-approval-title">Admin Approval Required</div>
+                <div className="group-approval-sub">
+                  Only you can see this group right now. Approve to finalize and notify all members.
+                </div>
+              </div>
+              {(user.username === 'supervisor27' ||
+                user.fullName.toLowerCase().includes('mohit goyal')) && (
+                <button
+                  type="button"
+                  className="group-approval-btn"
+                  disabled={approvingLotNo === activeLotGroup.lotNumber}
+                  onClick={() => {
+                    const targetLot = activeLotGroup.lotNumber;
+                    setApprovingLotNo(targetLot);
+                    void approveLotGroup(targetLot)
+                      .then(() => {
+                        setLotGroups((prev) =>
+                          prev.map((g) =>
+                            g.lotNumber === targetLot
+                              ? { ...g, groupApprovalStatus: 'approved' }
+                              : g
+                          )
+                        );
+                        if (activeId) {
+                          void fetchConversationMessages(activeId).then((d) =>
+                            setMessages(d.messages)
+                          );
+                        }
+                      })
+                      .catch((err) => {
+                        setError(err instanceof Error ? err.message : 'Failed to approve group');
+                      })
+                      .finally(() => setApprovingLotNo(null));
+                  }}
+                >
+                  {approvingLotNo === activeLotGroup.lotNumber
+                    ? 'Approving...'
+                    : 'Approve & Notify All'}
+                </button>
+              )}
+            </div>
+          )}
+
           {isWhatsAppGroup && activeLotGroup?.imageUrl && (
             <div className="pinned-lot-bar">
               <button
@@ -2433,13 +2481,18 @@ function App() {
                         <div className="chat-row-body">
                           <div className="chat-row-top">
                             <span className="chat-row-name">{group.groupTitle}</span>
-                            {(() => {
-                              const unreadCount =
-                                unreadByConvId[group.conversationId] ?? group.unreadCount ?? 0;
-                              return unreadCount > 0 ? (
-                                <span className="wa-unread-badge">{unreadCount}</span>
-                              ) : null;
-                            })()}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                              {group.groupApprovalStatus === 'pending_approval' && (
+                                <span className="pending-approval-badge">Pending Approval</span>
+                              )}
+                              {(() => {
+                                const unreadCount =
+                                  unreadByConvId[group.conversationId] ?? group.unreadCount ?? 0;
+                                return unreadCount > 0 ? (
+                                  <span className="wa-unread-badge">{unreadCount}</span>
+                                ) : null;
+                              })()}
+                            </div>
                           </div>
                           <div className="chat-row-preview">
                             {group.jobOrderNo ? `${group.jobOrderNo} • ` : ''}
