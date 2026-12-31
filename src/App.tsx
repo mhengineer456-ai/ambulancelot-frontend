@@ -422,6 +422,68 @@ function App() {
     };
   }, []);
 
+  // Mobile / Android hardware Back button navigation: return to Chats screen before exiting app
+  const navStateRef = useRef({
+    inChatView: false,
+    activeTab: 'chats' as string,
+    showGroupInfo: false,
+    hasPreviewPhoto: false,
+    showClearConfirm: false,
+  });
+
+  useEffect(() => {
+    const hasSubView =
+      inChatView ||
+      activeTab !== 'chats' ||
+      showGroupInfo ||
+      Boolean(previewPhotoUrl) ||
+      showClearConfirm;
+    navStateRef.current = {
+      inChatView,
+      activeTab,
+      showGroupInfo,
+      hasPreviewPhoto: Boolean(previewPhotoUrl),
+      showClearConfirm,
+    };
+    if (hasSubView && !window.history.state?.ambulanceNav) {
+      window.history.pushState({ ambulanceNav: true }, '');
+    }
+  }, [inChatView, activeTab, showGroupInfo, previewPhotoUrl, showClearConfirm]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const s = navStateRef.current;
+      if (s.hasPreviewPhoto) {
+        setPreviewPhotoUrl(null);
+        window.history.pushState({ ambulanceNav: true }, '');
+        return;
+      }
+      if (s.showClearConfirm) {
+        setShowClearConfirm(false);
+        window.history.pushState({ ambulanceNav: true }, '');
+        return;
+      }
+      if (s.showGroupInfo) {
+        setShowGroupInfo(false);
+        window.history.pushState({ ambulanceNav: true }, '');
+        return;
+      }
+      if (s.inChatView) {
+        setInChatView(false);
+        if (s.activeTab !== 'chats') {
+          window.history.pushState({ ambulanceNav: true }, '');
+        }
+        return;
+      }
+      if (s.activeTab !== 'chats') {
+        setActiveTab('chats');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   useEffect(() => {
     const token = getStoredToken();
     if (!token) {
