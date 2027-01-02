@@ -1985,6 +1985,11 @@ body,
   color: #065f46;
 }
 
+.po-banner.cancelled {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
 .po-status-pill {
   background: #1e3a8a;
   color: #ffffff;
@@ -1997,6 +2002,10 @@ body,
 
 .po-banner.received .po-status-pill {
   background: #059669;
+}
+
+.po-banner.cancelled .po-status-pill {
+  background: #dc2626;
 }
 
 .po-scan-row th,

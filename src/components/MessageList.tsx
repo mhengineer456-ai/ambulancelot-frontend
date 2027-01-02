@@ -436,14 +436,17 @@ function PurchaseOrderTableView({
     return <div>{renderFormattedText(text)}</div>;
   }
 
+  const statusLower = (data.status || '').toLowerCase();
+  const isCancelled = statusLower.includes('cancel');
   const isReceived =
-    Boolean(data.materialScanned || data.storeScanned || data.gateScanned) ||
-    data.status.toLowerCase().includes('complete') ||
-    data.status.toLowerCase().includes('received');
+    !isCancelled &&
+    (Boolean(data.materialScanned || data.storeScanned || data.gateScanned) ||
+      statusLower.includes('complete') ||
+      statusLower.includes('received'));
 
   return (
     <div className="jo-wrap">
-      <div className={`po-banner ${isReceived ? 'received' : ''}`}>
+      <div className={`po-banner ${isCancelled ? 'cancelled' : isReceived ? 'received' : ''}`}>
         <span>
           {data.poNumber} • LOT {data.lotNumber}
         </span>
@@ -478,6 +481,12 @@ function PurchaseOrderTableView({
             <tr className="jo-remarks-row">
               <th>Remarks</th>
               <td>{data.remarks}</td>
+            </tr>
+          )}
+          {data.cancellationReason && (
+            <tr className="jo-remarks-row">
+              <th>Cancelled Reason</th>
+              <td>{data.cancellationReason}</td>
             </tr>
           )}
         </tbody>
@@ -1125,14 +1134,16 @@ function RgpInfoView({ text }: { text: string }) {
   }
 
   const statusLower = (data.status || '').toLowerCase();
+  const isCancelled = statusLower.includes('cancel');
   const isReturned =
-    statusLower.includes('return') ||
-    statusLower.includes('complete') ||
-    Boolean(data.materialReturnScanned);
+    !isCancelled &&
+    (statusLower.includes('return') ||
+      statusLower.includes('complete') ||
+      Boolean(data.materialReturnScanned));
 
   return (
     <div className="jo-wrap">
-      <div className={`po-banner ${isReturned ? 'received' : ''}`}>
+      <div className={`po-banner ${isCancelled ? 'cancelled' : isReturned ? 'received' : ''}`}>
         <span>
           {data.rgpNo} • LOT {data.lotNumber}
         </span>
@@ -1192,6 +1203,12 @@ function RgpInfoView({ text }: { text: string }) {
             <tr className="jo-remarks-row">
               <th>Remarks</th>
               <td>{data.remarks}</td>
+            </tr>
+          )}
+          {data.cancellationReason && (
+            <tr className="jo-remarks-row">
+              <th>Cancelled Reason</th>
+              <td>{data.cancellationReason}</td>
             </tr>
           )}
         </tbody>
