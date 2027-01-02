@@ -188,6 +188,8 @@ function App() {
   const [isSending, setIsSending] = useState(false);
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const [approvingLotNo, setApprovingLotNo] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -237,9 +239,9 @@ function App() {
   const knownLotsRef = useRef<Set<string>>(new Set());
   const initialSyncDoneRef = useRef(false);
   const activeIdRef = useRef<number | null>(null);
-  const messagesCacheRef = useRef<Map<number, { messages: ChatMessage[]; seenBy: SeenByUser[] }>>(
-    new Map()
-  );
+  const messagesCacheRef = useRef<
+    Map<number, { messages: ChatMessage[]; seenBy: SeenByUser[]; hasMore: boolean }>
+  >(new Map());
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -1059,16 +1061,22 @@ function App() {
   useEffect(() => {
     if (!user || !inChatView || activeId === null) return;
     const msgPoll = setInterval(() => {
-      void fetchConversationMessages(activeId)
+      if (activeIdRef.current !== activeId) return;
+      void fetchConversationMessages(activeId, { limit: 50 })
         .then((data) => {
+          if (activeIdRef.current !== activeId) return;
           setMessages((prev) => {
+            const firstLatestId = data.messages[0]?.id ?? Number.MAX_SAFE_INTEGER;
+            const olderKept = prev.filter((m) => m.id < firstLatestId);
+            const merged = [...olderKept, ...data.messages];
             if (
-              prev.length === data.messages.length &&
-              prev[prev.length - 1]?.id === data.messages[data.messages.length - 1]?.id
+              prev.length === merged.length &&
+              prev[prev.length - 1]?.id === merged[merged.length - 1]?.id &&
+              prev[prev.length - 1]?.content === merged[merged.length - 1]?.content
             ) {
               return prev;
             }
-            return data.messages;
+            return merged;
           });
         })
         .catch(() => {});
@@ -1079,6 +1087,7 @@ function App() {
   useEffect(() => {
     if (activeId === null) {
       setMessages([]);
+      setHasMoreMessages(false);
       setIsLoadingMessages(false);
       return;
     }
@@ -1088,21 +1097,26 @@ function App() {
     if (cached) {
       setMessages(cached.messages);
       setSeenBy(cached.seenBy);
+      setHasMoreMessages(cached.hasMore);
       setIsLoadingMessages(false);
     } else {
       setMessages([]);
+      setHasMoreMessages(false);
       setIsLoadingMessages(true);
     }
-    fetchConversationMessages(activeId)
+    fetchConversationMessages(activeId, { limit: 50 })
       .then((data) => {
         if (!cancelled) {
           const nextSeenBy = data.seenBy || [];
+          const nextHasMore = Boolean(data.hasMore);
           messagesCacheRef.current.set(activeId, {
             messages: data.messages,
             seenBy: nextSeenBy,
+            hasMore: nextHasMore,
           });
           setMessages(data.messages);
           setSeenBy(nextSeenBy);
+          setHasMoreMessages(nextHasMore);
           setError(null);
           setUnreadByConvId((prev) => ({ ...prev, [activeId]: 0 }));
           setLotGroups((prev) =>
@@ -1167,6 +1181,32 @@ function App() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete chat');
+    }
+  };
+
+  const handleLoadOlderMessages = async () => {
+    if (activeId === null || isLoadingOlder || !hasMoreMessages || messages.length === 0) return;
+    const oldestId = messages[0].id;
+    setIsLoadingOlder(true);
+    try {
+      const data = await fetchConversationMessages(activeId, { limit: 50, beforeId: oldestId });
+      const nextHasMore = Boolean(data.hasMore);
+      setHasMoreMessages(nextHasMore);
+      setMessages((prev) => {
+        const existingIds = new Set(prev.map((m) => m.id));
+        const olderUnique = data.messages.filter((m) => !existingIds.has(m.id));
+        const combined = [...olderUnique, ...prev];
+        messagesCacheRef.current.set(activeId, {
+          messages: combined,
+          seenBy,
+          hasMore: nextHasMore,
+        });
+        return combined;
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load older messages');
+    } finally {
+      setIsLoadingOlder(false);
     }
   };
 
@@ -2110,6 +2150,9 @@ function App() {
             typingUsers={activeId ? typingByConvId[activeId] || [] : []}
             isSending={isSending}
             isLoading={isLoadingMessages}
+            hasMoreMessages={hasMoreMessages}
+            isLoadingOlder={isLoadingOlder}
+            onLoadOlderMessages={() => void handleLoadOlderMessages()}
             isGroupChat={isWhatsAppGroup}
             currentUserId={user.id}
             searchQuery={chatSearchQuery}

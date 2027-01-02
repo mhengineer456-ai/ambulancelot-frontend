@@ -7,6 +7,9 @@ interface MessageListProps {
   typingUsers?: string[];
   isSending: boolean;
   isLoading?: boolean;
+  hasMoreMessages?: boolean;
+  isLoadingOlder?: boolean;
+  onLoadOlderMessages?: () => void;
   isGroupChat?: boolean;
   currentUserId?: number;
   searchQuery?: string;
@@ -1419,6 +1422,9 @@ export function MessageList({
   typingUsers = [],
   isSending,
   isLoading = false,
+  hasMoreMessages = false,
+  isLoadingOlder = false,
+  onLoadOlderMessages,
   isGroupChat = false,
   currentUserId,
   searchQuery = '',
@@ -1434,11 +1440,32 @@ export function MessageList({
   const msgRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [expandedSeenMsgId, setExpandedSeenMsgId] = useState<number | null>(null);
+  const prevFirstMsgIdRef = useRef<number | null>(null);
+  const prevLastMsgIdRef = useRef<number | null>(null);
+  const prevScrollHeightRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!searchQuery) {
+    const el = listRef.current;
+    const firstId = messages[0]?.id ?? null;
+    const lastId = messages[messages.length - 1]?.id ?? null;
+    const prependedOlder =
+      prevFirstMsgIdRef.current !== null &&
+      firstId !== null &&
+      firstId < prevFirstMsgIdRef.current &&
+      lastId === prevLastMsgIdRef.current;
+
+    if (prependedOlder && el) {
+      const delta = el.scrollHeight - prevScrollHeightRef.current;
+      if (delta > 0) {
+        el.scrollTop += delta;
+      }
+    } else if (!searchQuery) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
+
+    prevFirstMsgIdRef.current = firstId;
+    prevLastMsgIdRef.current = lastId;
+    if (el) prevScrollHeightRef.current = el.scrollHeight;
   }, [messages, isSending, searchQuery]);
 
   useEffect(() => {
@@ -1465,6 +1492,23 @@ export function MessageList({
       aria-live="polite"
       onScroll={handleScroll}
     >
+      {hasMoreMessages && !isLoading && (
+        <div className="load-older-row">
+          <button
+            type="button"
+            className="load-older-btn"
+            disabled={isLoadingOlder}
+            onClick={() => {
+              if (listRef.current) {
+                prevScrollHeightRef.current = listRef.current.scrollHeight;
+              }
+              onLoadOlderMessages?.();
+            }}
+          >
+            {isLoadingOlder ? 'Loading older messages...' : 'Load older messages'}
+          </button>
+        </div>
+      )}
 
       {isLoading && messages.length === 0 ? (
         <div className="messages-loading-state" role="status" aria-live="polite">

@@ -283,11 +283,26 @@ export function createConversation(title?: string): Promise<{ conversation: Conv
 }
 
 export function fetchConversationMessages(
-  conversationId: number
-): Promise<{ conversation: Conversation; messages: ChatMessage[]; seenBy?: SeenByUser[] }> {
-  return apiRequest<{ conversation: Conversation; messages: ChatMessage[]; seenBy?: SeenByUser[] }>(
-    `/conversations/${conversationId}`
-  );
+  conversationId: number,
+  options?: { limit?: number; beforeId?: number }
+): Promise<{
+  conversation: Conversation;
+  messages: ChatMessage[];
+  seenBy?: SeenByUser[];
+  hasMore?: boolean;
+  oldestMessageId?: number | null;
+}> {
+  const params = new URLSearchParams();
+  if (options?.limit) params.set('limit', String(options.limit));
+  if (options?.beforeId) params.set('beforeId', String(options.beforeId));
+  const qs = params.toString();
+  return apiRequest<{
+    conversation: Conversation;
+    messages: ChatMessage[];
+    seenBy?: SeenByUser[];
+    hasMore?: boolean;
+    oldestMessageId?: number | null;
+  }>(`/conversations/${conversationId}${qs ? `?${qs}` : ''}`);
 }
 
 export function deleteConversation(conversationId: number): Promise<{ deleted: boolean; id: number }> {

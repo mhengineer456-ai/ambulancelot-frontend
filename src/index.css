@@ -3455,6 +3455,29 @@ body,
   cursor: not-allowed;
 }
 
+.load-older-row {
+  display: flex;
+  justify-content: center;
+  padding: 0.35rem 0 0.5rem;
+}
+
+.load-older-btn {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1e3a8a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.34rem 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+.load-older-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .auto-seen-pill {
   display: inline-flex;
   align-items: center;
